@@ -183,7 +183,7 @@ fn runtime_dir() -> PathBuf {
     Path::new(crate::IPC_PATH)
         .parent()
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("/run/clash-verge-service"))
+        .unwrap_or_else(|| PathBuf::from("/run/rhcloud-service"))
 }
 
 fn persistent_state_dir() -> std::io::Result<PathBuf> {
@@ -266,11 +266,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn unix_mihomo_ipc_path_is_owner_scoped_and_below_sun_path_limit() {
-        let path = unix_mihomo_ipc_path(Path::new("/var/run/clash-verge-service"), 501);
+        let path = unix_mihomo_ipc_path(Path::new("/var/run/rhcloud-service"), 501);
 
         assert_eq!(
             path,
-            Path::new("/var/run/clash-verge-service/users/501/verge-mihomo.sock")
+            Path::new("/var/run/rhcloud-service/users/501/verge-mihomo.sock")
         );
         assert!(path.as_os_str().as_encoded_bytes().len() < 104);
     }

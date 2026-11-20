@@ -570,14 +570,14 @@ mod tests {
     #[test]
     fn accepts_a_core_inside_the_applications_bundle() {
         assert!(is_trusted_macos_location(Path::new(
-            "/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo"
+            "/Applications/RHCloud.app/Contents/MacOS/verge-mihomo"
         )));
     }
 
     #[test]
     fn rejects_the_user_writable_home_applications_directory() {
         assert!(!is_trusted_macos_location(Path::new(
-            "/Users/someone/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo"
+            "/Users/someone/Applications/RHCloud.app/Contents/MacOS/verge-mihomo"
         )));
     }
 

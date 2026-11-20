@@ -221,7 +221,7 @@ pub fn prepare_install_if_requested() -> Result<bool> {
     let mut cores = Vec::new();
     let mut ensure = false;
     let mut core_only = false;
-    let mut prompt = "Install Clash Verge service and approved cores".to_owned();
+    let mut prompt = "Install RHCloud service and approved cores".to_owned();
     #[cfg(unix)]
     let mut gid = unsafe { platform_lib::getgid() };
     while let Some(argument) = arguments.next() {
@@ -261,7 +261,7 @@ pub fn prepare_install_if_requested() -> Result<bool> {
         }
     }
     let installer = std::env::current_exe()?;
-    let service = installer.with_file_name(format!("clash-verge-service{}", std::env::consts::EXE_SUFFIX));
+    let service = installer.with_file_name(format!("rhcloud-service{}", std::env::consts::EXE_SUFFIX));
     let PreparedCores {
         staging,
         requirements,

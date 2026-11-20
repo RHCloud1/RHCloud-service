@@ -1,0 +1,58 @@
+name: RHCloud Service Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --target ${{ env.TARGET }} --features "standalone client"
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $version = "v" + (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          $asset = "rhcloud-service-$version-${{ env.TARGET }}"
+          New-Item -ItemType Directory -Path package, dist -Force | Out-Null
+          foreach ($bin in "rhcloud-service", "rhcloud-service-install", "rhcloud-service-uninstall") {
+            Copy-Item "target/${{ env.TARGET }}/release/$bin.exe" package/
+          }
+          Copy-Item LICENSE package/
+          Compress-Archive -Path package/* -DestinationPath "dist/$asset.zip" -Force
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rhcloud-service-${{ env.TARGET }}
+          path: dist/
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" dist/* --clobber \
+            || gh release create "$GITHUB_REF_NAME" dist/* --title "RHCloud Service $GITHUB_REF_NAME" \
+                 --notes "RHCloud 的 TUN 服务（基于 clash-verge-service-ipc ${{ steps.package.outputs.version }}，服务名 rhcloud_service）。"

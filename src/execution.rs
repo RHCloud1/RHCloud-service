@@ -163,9 +163,9 @@ fn coordination_path() -> Result<PathBuf> {
     };
     // Both channels may keep idle helpers, but core execution is shared.
     #[cfg(feature = "test")]
-    let name = "clash-verge-service.core-execution-test.lock";
+    let name = "rhcloud-service.core-execution-test.lock";
     #[cfg(not(feature = "test"))]
-    let name = "clash-verge-service.core-execution.lock";
+    let name = "rhcloud-service.core-execution.lock";
     Ok(root.join(name))
 }
 
@@ -312,15 +312,15 @@ fn require_no_unix_core_processes(processes: &str, include_service: bool) -> Res
                 "io.github.clash-verge-rev.clash-verge-rev.dev.service"
             }
         ))
-        .join("Contents/MacOS/clash-verge-service");
+        .join("Contents/MacOS/rhcloud-service");
     #[cfg(target_os = "linux")]
     let other_helper = PathBuf::from("/var/lib")
         .join(if cfg!(feature = "development-channel") {
-            "clash-verge-service"
+            "rhcloud-service"
         } else {
-            "clash-verge-service-dev"
+            "rhcloud-service-dev"
         })
-        .join("bin/clash-verge-service");
+        .join("bin/rhcloud-service");
     // A residual helper outranks a core so the refusal stays repairable in any ps order.
     let mut remaining_core = None;
     for process in processes.lines() {
@@ -334,7 +334,7 @@ fn require_no_unix_core_processes(processes: &str, include_service: bool) -> Res
         if ["verge-mihomo", "verge-mihomo-alpha", "verge-mihomo-al"].contains(&name) {
             remaining_core.get_or_insert(name);
         }
-        if include_service && ["clash-verge-service", "clash-verge-ser"].contains(&name) {
+        if include_service && ["rhcloud-service", "clash-verge-ser"].contains(&name) {
             // Linux comm is truncated; argv[0] retains the installed helper's channel path.
             #[cfg(target_os = "linux")]
             let executable = Path::new(arguments.split_whitespace().next().unwrap_or(""));
@@ -592,27 +592,27 @@ mod tests {
     #[test]
     fn linux_idle_helper_from_other_channel_does_not_block_fallback() -> Result<()> {
         let other = if cfg!(feature = "development-channel") {
-            "clash-verge-service"
+            "rhcloud-service"
         } else {
-            "clash-verge-service-dev"
+            "rhcloud-service-dev"
         };
         let current = crate::SERVICE_SLUG;
         require_no_unix_core_processes(
-            &format!("clash-verge-ser /var/lib/{other}/bin/clash-verge-service"),
+            &format!("clash-verge-ser /var/lib/{other}/bin/rhcloud-service"),
             true,
         )?;
         assert!(
             require_no_unix_core_processes(
-                &format!("clash-verge-ser /var/lib/{current}/bin/clash-verge-service"),
+                &format!("clash-verge-ser /var/lib/{current}/bin/rhcloud-service"),
                 true
             )
             .is_err()
         );
-        assert!(require_no_unix_core_processes("clash-verge-ser /tmp/clash-verge-service", true).is_err());
+        assert!(require_no_unix_core_processes("clash-verge-ser /tmp/rhcloud-service", true).is_err());
         assert!(
             require_no_unix_core_processes(
                 &format!(
-                    "clash-verge-ser /var/lib/{other}/bin/clash-verge-service\nverge-mihomo-al /tmp/verge-mihomo-alpha"
+                    "clash-verge-ser /var/lib/{other}/bin/rhcloud-service\nverge-mihomo-al /tmp/verge-mihomo-alpha"
                 ),
                 true
             )
@@ -663,8 +663,8 @@ mod tests {
     #[cfg(all(target_os = "macos", feature = "client"))]
     #[test]
     fn an_idle_helper_from_the_other_channel_does_not_block_fallback() -> Result<()> {
-        let production = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.service.bundle/Contents/MacOS/clash-verge-service";
-        let development = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.dev.service.bundle/Contents/MacOS/clash-verge-service";
+        let production = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.service.bundle/Contents/MacOS/rhcloud-service";
+        let development = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.dev.service.bundle/Contents/MacOS/rhcloud-service";
         let (current, other) = if cfg!(feature = "development-channel") {
             (development, production)
         } else {
@@ -673,9 +673,9 @@ mod tests {
         require_no_unix_core_processes(other, true)?;
         for residual in [
             current.to_owned(),
-            "clash-verge-service".into(),
+            "rhcloud-service".into(),
             format!("/tmp{other}"),
-            format!("{other}\n/Library/Application Support/clash-verge-service/cores/verge-mihomo"),
+            format!("{other}\n/Library/Application Support/rhcloud-service/cores/verge-mihomo"),
         ] {
             assert!(
                 require_no_unix_core_processes(&residual, true).is_err(),
