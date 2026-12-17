@@ -106,14 +106,14 @@ tokio = { version = "1.52", features = [
 ], optional = true }
 tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3", optional = true }
-tracing-estuary = { git = "https://github.com/Tunglies/tracing-estuary.git", branch = "main", optional = true }
+tracing-estuary = { git = "https://github.com/RHCloud1/tracing-estuary.git", rev = "dbfce033fa4cff8f936f3e7c2282af1277546f3c", optional = true }
 flexi_logger = { version = "0.31", optional = true }
 log = { version = "0.4.28", optional = true }
 parking_lot = { version = "0.13", optional = true }
 url = "2.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-sysproxy = { git = "https://github.com/clash-verge-rev/sysproxy-rs.git", branch = "main", default-features = false }
+sysproxy = { git = "https://github.com/RHCloud1/sysproxy-rs.git", rev = "89ad876a0942c049ae72e1472f9fc3ed62023c5e", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 platform_lib = { package = "libc", version = "0.2", optional = true }
