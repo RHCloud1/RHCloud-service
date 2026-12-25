@@ -120,7 +120,7 @@ fn stage_binary(source: &Path, target: &Path) -> Result<PathBuf, Error> {
 }
 
 /// Allowlist for auto-staging; excludes other executables shipped beside the installer.
-const BUNDLED_CORE_NAMES: [&str; 2] = ["verge-mihomo", "verge-mihomo-alpha"];
+const BUNDLED_CORE_NAMES: [&str; 2] = ["rhcloud-mihomo", "rhcloud-mihomo-alpha"];
 
 fn core_file_name(stem: &str) -> String {
     if cfg!(windows) {
@@ -214,6 +214,9 @@ fn propagate_source_modified_time(staged: &Path, source_metadata: &std::fs::Meta
         .with_context(|| format!("failed to stamp staged binary {staged:?}"))
 }
 
+/// What the core was called up to RHCloud 1.0.10, the same as Clash Verge's.
+const FORMER_CORE_NAMES: [&str; 2] = ["verge-mihomo", "verge-mihomo-alpha"];
+
 /// Best-effort cleanup of staging and displaced files; locked cores survive until a later sweep.
 fn sweep_core_bookkeeping_leftovers(cores: &Path) {
     let Ok(entries) = std::fs::read_dir(cores) else {
@@ -221,10 +224,15 @@ fn sweep_core_bookkeeping_leftovers(cores: &Path) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let is_leftover = path.extension().is_some_and(|extension| {
-            extension.eq_ignore_ascii_case(clash_verge_service_ipc::CORE_STAGING_EXTENSION)
-                || extension.eq_ignore_ascii_case(clash_verge_service_ipc::CORE_DISPLACED_EXTENSION)
-        }) && entry.file_type().is_ok_and(|file_type| file_type.is_file());
+        let former = FORMER_CORE_NAMES
+            .iter()
+            .any(|stem| entry.file_name() == core_file_name(stem).as_str());
+        let is_leftover = (former
+            || path.extension().is_some_and(|extension| {
+                extension.eq_ignore_ascii_case(clash_verge_service_ipc::CORE_STAGING_EXTENSION)
+                    || extension.eq_ignore_ascii_case(clash_verge_service_ipc::CORE_DISPLACED_EXTENSION)
+            }))
+            && entry.file_type().is_ok_and(|file_type| file_type.is_file());
         if is_leftover && let Err(error) = std::fs::remove_file(&path) {
             eprintln!("Could not remove leftover {}: {error}", path.display());
         }
@@ -1070,7 +1078,7 @@ mod install_core_tests {
         let root = scratch("ensure payload")?;
         let source = root.join("bundled-service");
         let target = root.join("installed-service");
-        let core = root.join(super::core_file_name("verge-mihomo"));
+        let core = root.join(super::core_file_name("rhcloud-mihomo"));
         std::fs::write(&source, b"service")?;
         std::fs::write(&target, b"service")?;
         std::fs::write(&core, b"core")?;
@@ -1103,8 +1111,8 @@ mod install_core_tests {
     #[test]
     fn combined_install_publishes_both_attested_cores_from_a_writable_directory() -> anyhow::Result<()> {
         let root = scratch("scoop install")?;
-        let stable = root.join(super::core_file_name("verge-mihomo"));
-        let alpha = root.join(super::core_file_name("verge-mihomo-alpha"));
+        let stable = root.join(super::core_file_name("rhcloud-mihomo"));
+        let alpha = root.join(super::core_file_name("rhcloud-mihomo-alpha"));
         std::fs::write(&stable, b"stable core")?;
         std::fs::write(&alpha, b"alpha core")?;
         let mut options = combined_options(&[stable, alpha])?;
@@ -1121,8 +1129,8 @@ mod install_core_tests {
     #[test]
     fn combined_install_preflight_rejects_a_missing_or_mismatched_second_core() -> anyhow::Result<()> {
         let root = scratch("preflight")?;
-        let stable = root.join(super::core_file_name("verge-mihomo"));
-        let alpha = root.join(super::core_file_name("verge-mihomo-alpha"));
+        let stable = root.join(super::core_file_name("rhcloud-mihomo"));
+        let alpha = root.join(super::core_file_name("rhcloud-mihomo-alpha"));
         std::fs::write(&stable, b"stable core")?;
         std::fs::write(&alpha, b"alpha core")?;
         let mut options = combined_options(&[stable, alpha.clone()])?;
@@ -1140,7 +1148,7 @@ mod install_core_tests {
     #[test]
     fn explicit_core_failure_after_preflight_does_not_accept_the_previous_copy() -> anyhow::Result<()> {
         let root = scratch("changed-after-preflight")?;
-        let source = root.join(super::core_file_name("verge-mihomo"));
+        let source = root.join(super::core_file_name("rhcloud-mihomo"));
         let previous = root.join("cores").join(source.file_name().unwrap());
         std::fs::write(&source, b"new core")?;
         std::fs::write(&previous, b"old core")?;
@@ -1158,7 +1166,7 @@ mod install_core_tests {
     #[test]
     fn publishes_the_bytes_and_stamps_the_source_modified_time() -> anyhow::Result<()> {
         let root = scratch("stamp")?;
-        let source = root.join("verge-mihomo");
+        let source = root.join("rhcloud-mihomo");
         std::fs::write(&source, b"core bytes")?;
         std::fs::OpenOptions::new()
             .write(true)
@@ -1185,7 +1193,7 @@ mod install_core_tests {
     #[test]
     fn a_wrong_attestation_publishes_nothing() -> anyhow::Result<()> {
         let root = scratch("attestation")?;
-        let source = root.join("verge-mihomo");
+        let source = root.join("rhcloud-mihomo");
         std::fs::write(&source, b"core bytes")?;
 
         let error = install_core(
@@ -1208,7 +1216,7 @@ mod install_core_tests {
     #[test]
     fn an_unchanged_core_is_recognized_without_republishing() -> anyhow::Result<()> {
         let root = scratch("idempotent")?;
-        let source = root.join("verge-mihomo");
+        let source = root.join("rhcloud-mihomo");
         std::fs::write(&source, b"core bytes")?;
         let cores = root.join("cores");
 
@@ -1244,9 +1252,26 @@ mod install_core_tests {
     }
 
     #[test]
+    fn the_core_under_its_former_name_is_removed() -> anyhow::Result<()> {
+        let root = scratch("former-name")?;
+        let cores = root.join("cores");
+        let current = cores.join(super::core_file_name("rhcloud-mihomo"));
+        let former = cores.join(super::core_file_name("verge-mihomo"));
+        for core in [&current, &former] {
+            std::fs::write(core, b"core bytes")?;
+        }
+
+        super::sweep_core_bookkeeping_leftovers(&cores);
+
+        assert!(current.exists() && !former.exists());
+        std::fs::remove_dir_all(&root)?;
+        Ok(())
+    }
+
+    #[test]
     fn a_core_named_like_a_bookkeeping_leftover_is_refused() -> anyhow::Result<()> {
         let root = scratch("bookkeeping-name")?;
-        for name in ["verge-mihomo.next", "verge-mihomo.old"] {
+        for name in ["rhcloud-mihomo.next", "rhcloud-mihomo.old"] {
             let source = root.join(name);
             std::fs::write(&source, b"core bytes")?;
 
@@ -1275,7 +1300,7 @@ mod core_install_argument_tests {
             [
                 "--install-service",
                 "--install-core",
-                "/dl/verge-mihomo",
+                "/dl/rhcloud-mihomo",
                 "--sha256",
                 &"ab".repeat(32),
             ]
@@ -1311,7 +1336,7 @@ mod core_install_argument_tests {
         let digest = "ab".repeat(32);
         let requests = parse(&[
             "--install-core",
-            "/dl/verge-mihomo",
+            "/dl/rhcloud-mihomo",
             "--sha256",
             &digest,
             "--install-core",
@@ -1319,7 +1344,7 @@ mod core_install_argument_tests {
         ])?;
 
         assert_eq!(requests.len(), 2);
-        assert_eq!(requests[0].source, std::path::Path::new("/dl/verge-mihomo"));
+        assert_eq!(requests[0].source, std::path::Path::new("/dl/rhcloud-mihomo"));
         assert_eq!(requests[0].sha256, Some([0xab; 32]));
         assert_eq!(requests[1].sha256, None);
         Ok(())

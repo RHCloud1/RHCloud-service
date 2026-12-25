@@ -515,7 +515,7 @@ mod windows_location {
             let sddl = reported_root();
             for path in [
                 r"C:\ProgramData",
-                r"C:\cores\verge-mihomo.exe",
+                r"C:\cores\rhcloud-mihomo.exe",
                 r"\\server\share\",
                 r"C:",
                 r"\",
@@ -570,27 +570,27 @@ mod tests {
     #[test]
     fn accepts_a_core_inside_the_applications_bundle() {
         assert!(is_trusted_macos_location(Path::new(
-            "/Applications/RHCloud.app/Contents/MacOS/verge-mihomo"
+            "/Applications/RHCloud.app/Contents/MacOS/rhcloud-mihomo"
         )));
     }
 
     #[test]
     fn rejects_the_user_writable_home_applications_directory() {
         assert!(!is_trusted_macos_location(Path::new(
-            "/Users/someone/Applications/RHCloud.app/Contents/MacOS/verge-mihomo"
+            "/Users/someone/Applications/RHCloud.app/Contents/MacOS/rhcloud-mihomo"
         )));
     }
 
     #[test]
     fn rejects_a_sibling_directory_that_merely_shares_the_prefix() {
         assert!(!is_trusted_macos_location(Path::new(
-            "/Applications-elsewhere/verge-mihomo"
+            "/Applications-elsewhere/rhcloud-mihomo"
         )));
     }
 
     #[test]
     fn rejects_an_arbitrary_writable_path() {
-        assert!(!is_trusted_macos_location(Path::new("/tmp/verge-mihomo")));
+        assert!(!is_trusted_macos_location(Path::new("/tmp/rhcloud-mihomo")));
     }
 }
 
@@ -601,12 +601,12 @@ mod production_gate_tests {
 
     #[test]
     fn the_production_gate_rejects_a_core_outside_applications() {
-        assert!(require_trusted_core_location(Path::new("/tmp/verge-mihomo")).is_err());
+        assert!(require_trusted_core_location(Path::new("/tmp/rhcloud-mihomo")).is_err());
         // Use a real root-owned path to exercise the production metadata check.
         assert!(require_trusted_core_location(Path::new("/Applications/Utilities")).is_ok());
         assert!(
             require_trusted_core_location(Path::new(
-                "/Applications/does-not-exist.app/Contents/MacOS/verge-mihomo"
+                "/Applications/does-not-exist.app/Contents/MacOS/rhcloud-mihomo"
             ))
             .is_err()
         );

@@ -331,7 +331,7 @@ fn require_no_unix_core_processes(processes: &str, include_service: bool) -> Res
             .unwrap_or((process.trim(), ""));
         let executable = Path::new(process.trim());
         let name = executable.file_name().and_then(|name| name.to_str()).unwrap_or("");
-        if ["verge-mihomo", "verge-mihomo-alpha", "verge-mihomo-al"].contains(&name) {
+        if ["rhcloud-mihomo", "rhcloud-mihomo-alpha", "rhcloud-mihomo-"].contains(&name) {
             remaining_core.get_or_insert(name);
         }
         if include_service && ["rhcloud-service", "clash-verge-ser"].contains(&name) {
@@ -612,7 +612,7 @@ mod tests {
         assert!(
             require_no_unix_core_processes(
                 &format!(
-                    "clash-verge-ser /var/lib/{other}/bin/rhcloud-service\nverge-mihomo-al /tmp/verge-mihomo-alpha"
+                    "clash-verge-ser /var/lib/{other}/bin/rhcloud-service\nrhcloud-mihomo- /tmp/rhcloud-mihomo-alpha"
                 ),
                 true
             )
@@ -624,7 +624,7 @@ mod tests {
     #[test]
     fn linux_truncated_alpha_core_blocks_fallback() {
         for ipc_failed in [false, true] {
-            assert!(require_no_unix_core_processes("verge-mihomo-al", ipc_failed).is_err());
+            assert!(require_no_unix_core_processes("rhcloud-mihomo-", ipc_failed).is_err());
         }
     }
 
@@ -675,7 +675,7 @@ mod tests {
             current.to_owned(),
             "rhcloud-service".into(),
             format!("/tmp{other}"),
-            format!("{other}\n/Library/Application Support/rhcloud-service/cores/verge-mihomo"),
+            format!("{other}\n/Library/Application Support/rhcloud-service/cores/rhcloud-mihomo"),
         ] {
             assert!(
                 require_no_unix_core_processes(&residual, true).is_err(),
@@ -684,8 +684,8 @@ mod tests {
         }
         for residual in [
             current.to_owned(),
-            format!("/tmp/verge-mihomo\n{current}"),
-            format!("{current}\n/tmp/verge-mihomo"),
+            format!("/tmp/rhcloud-mihomo\n{current}"),
+            format!("{current}\n/tmp/rhcloud-mihomo"),
         ] {
             let refusal = require_no_unix_core_processes(&residual, true).expect_err("residual helper must block");
             assert!(
